@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ระบบจัดครูเข้าคุมสอบอัจฉริยะ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08060f;--surface:#0f0d1c;--card:#17152a;--card-hover:#1e1b34;--input-bg:#130f22;
+  --border:#2a2444;--border-l:#3e3668;
+  --primary:#7c3aed;--primary-h:#6d28d9;--primary-l:#8b5cf6;--primary-xl:#a78bfa;
+  --primary-muted:rgba(124,58,237,0.14);--primary-glow:0 0 24px rgba(124,58,237,0.28);
+  --text:#ede9fe;--text-2:#a594c7;--text-3:#5e5480;
+  --success:#34d399;--success-bg:rgba(52,211,153,0.1);
+  --warn:#fbbf24;--warn-bg:rgba(251,191,36,0.1);
+  --danger:#f87171;--danger-bg:rgba(248,113,113,0.1);
+  --info:#60a5fa;--info-bg:rgba(96,165,250,0.1);
+  --morning:#38bdf8;--morning-bg:rgba(56,189,248,0.1);
+  --afternoon:#fb923c;--afternoon-bg:rgba(251,146,60,0.1);
+  --font:'Noto Sans Thai',sans-serif;--radius:12px;
+}
+html,body,#root{height:100%;font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-l);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--primary-l)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.anim-fade{animation:fadeIn .25s ease}.anim-slide{animation:slideDown .2s ease}
+input,select{font-family:var(--font);background:var(--input-bg);border:1px solid var(--border);color:var(--text);border-radius:8px;outline:none;transition:border-color .15s}
+input[type="date"]{color-scheme:dark}
+input:focus,select:focus{border-color:var(--primary-l)}input::placeholder{color:var(--text-3)}
+select option{background:var(--surface)}
+.boot{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.sp{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--primary-l);border-radius:50%;animation:spin .8s linear infinite}
+@media print{.no-print{display:none!important}body{background:white!important;color:black!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div id="root"><div class="boot"><div class="sp"></div><div style="font-size:13px;color:var(--text-3)">กำลังโหลดระบบ...</div></div></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="data.js"></script>
+
+<!-- UI KIT -->
+<script type="text/babel">
+const {useState:uSt}=React;
+const pillSel={background:'var(--input-bg)',border:'1px solid var(--border)',color:'var(--text)',borderRadius:'8px',padding:'7px 10px',fontSize:'13px',outline:'none',fontFamily:'inherit',cursor:'pointer',flexShrink:0};
+const miniSel={background:'var(--input-bg)',border:'1px solid var(--border)',color:'var(--text)',borderRadius:'5px',padding:'3px 5px',fontSize:'11px',outline:'none',fontFamily:'inherit',cursor:'pointer'};
+
+function Btn({children,variant='primary',size='md',onClick,disabled,style,type='button'}){
+  const[hov,setHov]=uSt(false);
+  const sz={sm:{padding:'5px 12px',fontSize:'12px'},md:{padding:'8px 16px',fontSize:'13px'},lg:{padding:'11px 24px',fontSize:'14px'}}[size];
+  const base={display:'inline-flex',alignItems:'center',gap:'6px',border:'none',cursor:disabled?'not-allowed':'pointer',fontFamily:'inherit',fontWeight:'600',transition:'all .15s',borderRadius:'8px',opacity:disabled?.45:1,whiteSpace:'nowrap',...sz};
+  const vars={primary:{background:hov?'var(--primary-h)':'var(--primary)',color:'#fff',boxShadow:hov?'var(--primary-glow)':'none'},secondary:{background:hov?'var(--card-hover)':'var(--card)',color:'var(--text)',border:'1px solid var(--border-l)'},ghost:{background:hov?'var(--card)':'transparent',color:'var(--text-2)',border:'1px solid var(--border)'},danger:{background:hov?'rgba(248,113,113,.18)':'var(--danger-bg)',color:'var(--danger)',border:'1px solid rgba(248,113,113,.3)'},success:{background:hov?'rgba(52,211,153,.18)':'var(--success-bg)',color:'var(--success)',border:'1px solid rgba(52,211,153,.3)'},accent:{background:'linear-gradient(135deg,var(--primary) 0%,var(--primary-l) 100%)',color:'#fff',boxShadow:hov?'var(--primary-glow)':'none'}}[variant]||{};
+  return<button type={type} onClick={!disabled?onClick:undefined} disabled={disabled} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)} style={{...base,...vars,...style}}>{children}</button>;
+}
+function Badge({children,color='primary',dot,style}){
+  const c={primary:{background:'var(--primary-muted)',color:'var(--primary-xl)'},success:{background:'var(--success-bg)',color:'var(--success)'},warning:{background:'var(--warn-bg)',color:'var(--warn)'},danger:{background:'var(--danger-bg)',color:'var(--danger)'},info:{background:'var(--info-bg)',color:'var(--info)'},gray:{background:'rgba(94,84,128,.2)',color:'var(--text-3)'},morning:{background:'var(--morning-bg)',color:'var(--morning)'},afternoon:{background:'var(--afternoon-bg)',color:'var(--afternoon)'}};
+  return<span style={{display:'inline-flex',alignItems:'center',gap:'4px',padding:'2px 8px',borderRadius:'20px',fontSize:'11px',fontWeight:'600',...(c[color]||c.primary),...style}}>{dot&&<span style={{width:'5px',height:'5px',borderRadius:'50%',background:'currentColor',flexShrink:0}}/>}{children}</span>;
+}
+function Toggle({checked,onChange,size='md'}){const w=size==='sm'?30:38,h=size==='sm'?17:21,d=h-4;return<label style={{display:'inline-flex',cursor:'pointer',position:'relative',width:w,height:h,flexShrink:0}}><input type="checkbox" checked={checked} onChange={e=>onChange(e.target.checked)} style={{display:'none'}}/><span style={{position:'absolute',inset:0,borderRadius:h,background:checked?'var(--primary)':'var(--border-l)',transition:'background .2s'}}/><span style={{position:'absolute',top:2,left:checked?w-d-2:2,width:d,height:d,borderRadius:'50%',background:'#fff',transition:'left .2s',boxShadow:'0 1px 3px rgba(0,0,0,.4)'}}/></label>;}
+function Modal({open,onClose,title,children,width=480}){if(!open)return null;return<div onClick={e=>e.target===e.currentTarget&&onClose()} style={{position:'fixed',inset:0,zIndex:900,display:'flex',alignItems:'center',justifyContent:'center'}}><div style={{position:'absolute',inset:0,background:'rgba(0,0,0,.72)',backdropFilter:'blur(6px)'}} onClick={onClose}/><div className="anim-fade" style={{position:'relative',background:'var(--card)',border:'1px solid var(--border-l)',borderRadius:'16px',width,maxWidth:'94vw',maxHeight:'88vh',overflow:'auto',padding:'24px',boxShadow:'0 32px 64px rgba(0,0,0,.6),var(--primary-glow)'}}><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'20px'}}><h3 style={{fontSize:'15px',fontWeight:'700',color:'var(--text)'}}>{title}</h3><button onClick={onClose} style={{background:'none',border:'none',color:'var(--text-3)',cursor:'pointer',fontSize:'18px',padding:'2px 6px',borderRadius:'6px'}}>✕</button></div>{children}</div></div>;}
+function Avatar({name='',size=32}){const clean=name.replace(/^(นาย|นาง|นางสาว|ดร\.|ผศ\.)/,'').trim();const hue=clean.charCodeAt(0)%360||270;return<div style={{width:size,height:size,borderRadius:'50%',background:`oklch(0.44 0.14 ${hue})`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:size*0.34,fontWeight:'700',color:'#fff',flexShrink:0,letterSpacing:'-0.5px'}}>{clean.substring(0,2)||'??'}</div>;}
+function StatCard({label,value,sub,color='primary',icon}){const c={primary:'var(--primary-xl)',success:'var(--success)',warning:'var(--warn)',info:'var(--info)',danger:'var(--danger)'};return<div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'20px',display:'flex',flexDirection:'column',gap:'6px'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}><span style={{fontSize:'11px',color:'var(--text-3)',fontWeight:'600',textTransform:'uppercase',letterSpacing:'.6px'}}>{label}</span>{icon&&<span style={{fontSize:'16px',opacity:.6}}>{icon}</span>}</div><div style={{fontSize:'30px',fontWeight:'800',color:c[color]||c.primary,lineHeight:1.1}}>{value}</div>{sub&&<div style={{fontSize:'11px',color:'var(--text-3)',marginTop:'2px'}}>{sub}</div>}</div>;}
+function SearchInput({value,onChange,placeholder}){return<div style={{position:'relative',flex:'1 1 180px',minWidth:0}}><span style={{position:'absolute',left:'10px',top:'50%',transform:'translateY(-50%)',color:'var(--text-3)',fontSize:'13px',pointerEvents:'none'}}>🔍</span><input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder||'ค้นหา...'} style={{width:'100%',padding:'8px 12px 8px 32px',fontSize:'13px',borderRadius:'8px'}}/></div>;}
+function EmptyState({title,sub,icon}){return<div style={{textAlign:'center',padding:'56px 24px',color:'var(--text-3)'}}>{icon&&<div style={{fontSize:'44px',marginBottom:'14px',opacity:.6}}>{icon}</div>}<div style={{fontSize:'15px',fontWeight:'600',color:'var(--text-2)',marginBottom:'6px'}}>{title}</div>{sub&&<div style={{fontSize:'13px'}}>{sub}</div>}</div>;}
+function SectionBar({children}){return<div style={{padding:'10px 18px',background:'var(--surface)',borderBottom:'1px solid var(--border)',fontSize:'12px',fontWeight:'700',color:'var(--text-3)',textTransform:'uppercase',letterSpacing:'.6px'}}>{children}</div>;}
+Object.assign(window,{Btn,Badge,Toggle,Modal,Avatar,StatCard,SearchInput,EmptyState,SectionBar,pillSel,miniSel});
+</script>
+
+<!-- DASHBOARD + TEACHERS -->
+<script type="text/babel">
+const{useState:uSt1,useMemo:uMemo1}=React;
+
+function DashboardTab({teachers,rooms,schedule,load,days,target,suppPerFloor}){
+  const activeT=teachers.filter(t=>!t.excluded);
+  const mRooms=rooms.filter(r=>r.active&&(r.sessions==='full'||r.sessions==='morning')).length;
+  const aRooms=rooms.filter(r=>r.active&&(r.sessions==='full'||r.sessions==='afternoon')).length;
+  const mFloors=new Set(rooms.filter(r=>r.active&&(r.sessions==='full'||r.sessions==='morning')).map(r=>r.floorKey)).size;
+  const aFloors=new Set(rooms.filter(r=>r.active&&(r.sessions==='full'||r.sessions==='afternoon')).map(r=>r.floorKey)).size;
+  const needed=(mRooms+aRooms)*days.length+(mFloors+aFloors)*days.length*suppPerFloor;
+  const assigned=Object.values(load).reduce((a,b)=>a+b,0);
+  const coverage=needed>0?Math.min(100,Math.round(assigned/needed*100)):0;
+  const totalShifts=Object.keys(schedule).length;
+  const loads=activeT.map(t=>load[t.id]||0);
+  const maxL=Math.max(...loads,target+2,1);
+  const hist={};for(let i=0;i<=maxL;i++)hist[i]=0;
+  loads.forEach(l=>{hist[l]=(hist[l]||0)+1});
+  const histMax=Math.max(...Object.values(hist),1);
+  const underCount=activeT.filter(t=>(load[t.id]||0)<target-1).length;
+  const overCount=activeT.filter(t=>(load[t.id]||0)>target+1).length;
+  const onTarget=activeT.length-underCount-overCount;
+  const deptMap={};activeT.forEach(t=>{deptMap[t.department]=(deptMap[t.department]||0)+(load[t.id]||0)});
+  const deptList=Object.entries(deptMap).sort((a,b)=>b[1]-a[1]);const deptMax=deptList[0]?.[1]||1;
+  const activeRooms=rooms.filter(r=>r.active).length;
+  return<div className="anim-fade" style={{display:'flex',flexDirection:'column',gap:'20px'}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:'14px'}}>
+      <StatCard label="ครูทั้งหมด" value={teachers.length} sub={`ยกเว้น ${teachers.filter(t=>t.excluded).length} คน`} color="primary" icon="👨‍🏫"/>
+      <StatCard label="พร้อมคุมสอบ" value={activeT.length} sub={`ประจำห้อง ${activeT.filter(t=>t.role==='regular').length} · เสริม ${activeT.filter(t=>t.role==='supplementary').length}`} color="success" icon="✅"/>
+      <StatCard label="ห้องที่เปิดใช้" value={activeRooms} sub={`จาก 192 ห้อง (6อ.×4ช.×8ห้อง)`} color="info" icon="🏫"/>
+      <StatCard label="วันสอบ / ช่วง" value={`${days.length}/${totalShifts}`} sub={`${days.length} วัน × 2 = ${totalShifts} ช่วง`} color="warning" icon="📅"/>
+    </div>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'14px'}}>
+      <div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'20px'}}>
+        <div style={{fontSize:'11px',color:'var(--text-3)',fontWeight:'600',textTransform:'uppercase',letterSpacing:'.6px',marginBottom:'10px'}}>เป้าหมายต่อคน</div>
+        <div style={{display:'flex',alignItems:'baseline',gap:'6px',marginBottom:'14px'}}><span style={{fontSize:'44px',fontWeight:'800',color:'var(--primary-xl)',lineHeight:1}}>{target}</span><span style={{color:'var(--text-3)',fontSize:'14px'}}>ช่วง / คน</span></div>
+        <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
+          <Badge color="success" dot>{onTarget} ตามเป้า</Badge>
+          {overCount>0&&<Badge color="danger" dot>{overCount} เกินเป้า</Badge>}
+          {underCount>0&&<Badge color="warning" dot>{underCount} ต่ำกว่าเป้า</Badge>}
+        </div>
+      </div>
+      <div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'20px'}}>
+        <div style={{fontSize:'11px',color:'var(--text-3)',fontWeight:'600',textTransform:'uppercase',letterSpacing:'.6px',marginBottom:'10px'}}>ความครอบคลุม</div>
+        <div style={{display:'flex',alignItems:'baseline',gap:'6px',marginBottom:'12px'}}><span style={{fontSize:'44px',fontWeight:'800',lineHeight:1,color:coverage>=100?'var(--success)':coverage>60?'var(--warn)':'var(--danger)'}}>{coverage}%</span></div>
+        <div style={{height:'6px',background:'var(--bg)',borderRadius:'3px',overflow:'hidden',marginBottom:'8px'}}><div style={{height:'100%',width:`${coverage}%`,background:coverage>=100?'var(--success)':'var(--primary-l)',borderRadius:'3px',transition:'width .6s ease'}}/></div>
+        <div style={{fontSize:'11px',color:'var(--text-3)'}}>{assigned.toLocaleString()} / {needed.toLocaleString()} slot</div>
+      </div>
+    </div>
+    {totalShifts>0&&<div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'20px'}}>
+      <div style={{fontSize:'13px',fontWeight:'700',color:'var(--text)',marginBottom:'18px'}}>การกระจายภาระงาน (ช่วง/คน)</div>
+      <div style={{display:'flex',alignItems:'flex-end',gap:'5px',height:'88px'}}>
+        {Object.entries(hist).map(([k,v])=>{const n=parseInt(k);const bH=v>0?Math.max(6,(v/histMax)*76):0;const isT=Math.abs(n-target)<=1;const isO=n>target+1;return<div key={k} style={{flex:1,display:'flex',flexDirection:'column',alignItems:'center',gap:'3px'}}>{v>0&&<span style={{fontSize:'10px',color:'var(--text-3)'}}>{v}</span>}<div style={{width:'100%',height:bH||3,borderRadius:'3px 3px 0 0',background:v>0?isO?'var(--danger)':isT?'var(--success)':'var(--warn)':'var(--border)',transition:'height .4s ease'}}/><span style={{fontSize:'10px',color:n===target?'var(--primary-xl)':'var(--text-3)',fontWeight:n===target?'700':'400'}}>{k}</span></div>;})}
+      </div>
+      <div style={{display:'flex',gap:'14px',marginTop:'12px',fontSize:'11px',color:'var(--text-3)',flexWrap:'wrap'}}>
+        {[['var(--success)','ตามเป้า (±1)'],['var(--warn)','ต่ำกว่าเป้า'],['var(--danger)','เกินเป้า']].map(([c,l])=><span key={l} style={{display:'flex',alignItems:'center',gap:'5px'}}><span style={{width:'8px',height:'8px',borderRadius:'2px',background:c,display:'inline-block',flexShrink:0}}/>{l}</span>)}
+      </div>
+    </div>}
+    {totalShifts>0&&deptList.length>0&&<div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'20px'}}>
+      <div style={{fontSize:'13px',fontWeight:'700',color:'var(--text)',marginBottom:'16px'}}>ภาระงานรายกลุ่มสาระ</div>
+      <div style={{display:'flex',flexDirection:'column',gap:'8px'}}>
+        {deptList.map(([dept,total])=><div key={dept} style={{display:'flex',alignItems:'center',gap:'10px'}}><span style={{fontSize:'12px',color:'var(--text-2)',width:'110px',flexShrink:0,textAlign:'right'}}>{dept}</span><div style={{flex:1,height:'5px',background:'var(--bg)',borderRadius:'3px',overflow:'hidden'}}><div style={{height:'100%',width:`${(total/deptMax)*100}%`,background:'var(--primary-l)',borderRadius:'3px',transition:'width .5s ease'}}/></div><span style={{fontSize:'12px',color:'var(--text-3)',width:'32px',textAlign:'right'}}>{total}</span></div>)}
+      </div>
+    </div>}
+    {totalShifts===0&&<EmptyState icon="⚡" title="กดจัดตารางอัตโนมัติเพื่อเริ่มต้น" sub="ระบบจะกระจายภาระงานให้เท่าเทียมและแสดงสถิติที่นี่"/>}
+  </div>;
+}
+
+function TeachersTab({teachers,load,schedule,target,onUpdate}){
+  const[search,setSearch]=uSt1('');const[filterRole,setFilterRole]=uSt1('all');const[filterDept,setFilterDept]=uSt1('all');const[filterStatus,setFilterStatus]=uSt1('all');const[sortKey,setSortKey]=uSt1('dept');
+  const depts=uMemo1(()=>[...new Set(teachers.map(t=>t.department))].sort((a,b)=>a.localeCompare(b,'th')),[teachers]);
+  const filtered=uMemo1(()=>{let list=teachers;if(search)list=list.filter(t=>t.fullName.includes(search)||t.department.includes(search));if(filterRole!=='all')list=list.filter(t=>t.role===filterRole);if(filterDept!=='all')list=list.filter(t=>t.department===filterDept);if(filterStatus==='active')list=list.filter(t=>!t.excluded);if(filterStatus==='excluded')list=list.filter(t=>t.excluded);return list.sort((a,b)=>sortKey==='name'?a.fullName.localeCompare(b.fullName,'th'):sortKey==='load'?(load[b.id]||0)-(load[a.id]||0):a.department.localeCompare(b.department,'th'));},[teachers,search,filterRole,filterDept,filterStatus,sortKey,load]);
+  const update=(id,patch)=>onUpdate(teachers.map(t=>t.id===id?{...t,...patch}:t));
+  function LoadBar({id}){const l=load[id]||0;const pct=target>0?Math.min(100,l/(target+2)*100):0;const color=l>target+1?'var(--danger)':l>=target-1?'var(--success)':'var(--warn)';return<div style={{display:'flex',alignItems:'center',gap:'8px'}}><div style={{flex:1,height:'4px',background:'var(--bg)',borderRadius:'2px',overflow:'hidden',minWidth:'60px'}}><div style={{width:`${pct}%`,height:'100%',background:color,borderRadius:'2px',transition:'width .4s'}}/></div><span style={{fontSize:'12px',color,fontWeight:'700',minWidth:'20px',textAlign:'right'}}>{l}</span></div>;}
+  return<div className="anim-fade" style={{display:'flex',flexDirection:'column',gap:'14px'}}>
+    <div style={{display:'flex',gap:'8px',flexWrap:'wrap',alignItems:'center'}}>
+      <SearchInput value={search} onChange={setSearch} placeholder="ค้นหาชื่อครู หรือกลุ่มสาระ..."/>
+      <select value={filterDept} onChange={e=>setFilterDept(e.target.value)} style={pillSel}><option value="all">ทุกกลุ่มสาระ</option>{depts.map(d=><option key={d} value={d}>{d}</option>)}</select>
+      <select value={filterRole} onChange={e=>setFilterRole(e.target.value)} style={pillSel}><option value="all">ทุกบทบาท</option><option value="regular">ประจำห้อง</option><option value="supplementary">กรรมการเสริม</option></select>
+      <select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)} style={pillSel}><option value="all">ทุกสถานะ</option><option value="active">พร้อมคุมสอบ</option><option value="excluded">ถูกยกเว้น</option></select>
+      <select value={sortKey} onChange={e=>setSortKey(e.target.value)} style={pillSel}><option value="dept">เรียงกลุ่มสาระ</option><option value="name">เรียงชื่อ</option><option value="load">เรียงภาระงาน</option></select>
+      <span style={{fontSize:'12px',color:'var(--text-3)',whiteSpace:'nowrap'}}>{filtered.length}/{teachers.length} คน</span>
+    </div>
+    <div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'hidden'}}>
+      <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}>
+        <thead><tr style={{background:'var(--surface)',borderBottom:'1px solid var(--border)'}}>
+          {['#','ชื่อ-สกุล','กลุ่มสาระ','บทบาท','ยกเว้น','ภาระงาน'].map(h=><th key={h} style={{padding:'10px 14px',textAlign:'left',fontSize:'11px',fontWeight:'700',color:'var(--text-3)',textTransform:'uppercase',letterSpacing:'.5px',whiteSpace:'nowrap'}}>{h}</th>)}
+        </tr></thead>
+        <tbody>{filtered.map((t,i)=><tr key={t.id} style={{borderBottom:'1px solid var(--border)',opacity:t.excluded?.5:1}} onMouseEnter={e=>e.currentTarget.style.background='var(--card-hover)'} onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
+          <td style={{padding:'9px 14px',color:'var(--text-3)',fontSize:'12px'}}>{i+1}</td>
+          <td style={{padding:'9px 14px'}}><div style={{display:'flex',alignItems:'center',gap:'10px'}}><Avatar name={t.fullName} size={28}/><span style={{fontSize:'13px',fontWeight:'500'}}>{t.fullName}</span></div></td>
+          <td style={{padding:'9px 14px'}}><Badge color="gray">{t.department}</Badge></td>
+          <td style={{padding:'9px 14px'}}><select value={t.role} onChange={e=>update(t.id,{role:e.target.value})} style={{...pillSel,fontSize:'12px',padding:'4px 8px'}}><option value="regular">ประจำห้อง</option><option value="supplementary">กรรมการเสริม</option></select></td>
+          <td style={{padding:'9px 14px'}}><Toggle checked={t.excluded} onChange={v=>update(t.id,{excluded:v})} size="sm"/></td>
+          <td style={{padding:'9px 14px',minWidth:'130px'}}>{Object.keys(schedule).length>0?<LoadBar id={t.id}/>:<span style={{fontSize:'11px',color:'var(--text-3)'}}>—</span>}</td>
+        </tr>)}</tbody>
+      </table></div>
+      {filtered.length===0&&<EmptyState icon="🔍" title="ไม่พบรายชื่อครู" sub="ลองเปลี่ยนเงื่อนไข"/>}
+    </div>
+  </div>;
+}
+Object.assign(window,{DashboardTab,TeachersTab});
+</script>
+
+<!-- ROOMS + SCHEDULE -->
+<script type="text/babel">
+const{useState:uSt2,useMemo:uMemo2,useEffect:uEff2,useRef:uRef2}=React;
+
+function RoomsTab({rooms,suppPerFloor,onUpdate,onSuppChange}){
+  const[exB,setExB]=uSt2({1:true,2:true,3:false,4:false,5:false,6:false});
+  const[exF,setExF]=uSt2({});
+  const[search,setSearch]=uSt2('');
+  const activeCount=rooms.filter(r=>r.active).length;
+  const setRoom=(id,patch)=>onUpdate(rooms.map(r=>r.id===id?{...r,...patch}:r));
+  const setBuilding=(b,patch)=>onUpdate(rooms.map(r=>r.buildingNum===b?{...r,...patch}:r));
+  const setFloor=(b,f,patch)=>onUpdate(rooms.map(r=>r.buildingNum===b&&r.floorNum===f?{...r,...patch}:r));
+  const sessCols={'full':'var(--success)','morning':'var(--morning)','afternoon':'var(--afternoon)'};
+  const sessLabels={'full':'เต็มวัน','morning':'เช้า','afternoon':'บ่าย'};
+
+  return<div className="anim-fade" style={{display:'flex',flexDirection:'column',gap:'12px'}}>
+    <div style={{display:'flex',gap:'8px',flexWrap:'wrap',alignItems:'center'}}>
+      <SearchInput value={search} onChange={setSearch} placeholder="ค้นหาเลขห้อง..."/>
+      <Btn variant="success" size="sm" onClick={()=>onUpdate(rooms.map(r=>({...r,active:true})))}>✓ เปิดทั้งหมด</Btn>
+      <Btn variant="ghost" size="sm" onClick={()=>onUpdate(rooms.map(r=>({...r,active:false})))}>✗ ปิดทั้งหมด</Btn>
+      <div style={{display:'flex',alignItems:'center',gap:'6px',marginLeft:'auto'}}>
+        <span style={{fontSize:'12px',color:'var(--text-3)',whiteSpace:'nowrap'}}>กรรมการเสริม/ชั้น:</span>
+        <select value={suppPerFloor} onChange={e=>onSuppChange(parseInt(e.target.value))} style={miniSel}>
+          <option value={1}>1 คน</option><option value={2}>2 คน</option><option value={3}>3 คน</option>
+        </select>
+      </div>
+      <span style={{fontSize:'12px',color:'var(--text-2)',whiteSpace:'nowrap'}}>เปิดใช้ <strong style={{color:'var(--primary-xl)'}}>{activeCount}</strong>/192 ห้อง</span>
+    </div>
+
+    {[1,2,3,4,5,6].map(b=>{
+      const bRooms=rooms.filter(r=>r.buildingNum===b&&(!search||r.number.includes(search)));
+      const bActive=rooms.filter(r=>r.buildingNum===b&&r.active).length;
+      const expB=exB[b];
+      return<div key={b} style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'hidden'}}>
+        <div onClick={()=>setExB(p=>({...p,[b]:!p[b]}))} style={{padding:'12px 16px',display:'flex',alignItems:'center',gap:'10px',cursor:'pointer',background:'var(--surface)',userSelect:'none'}}>
+          <span style={{fontSize:'15px',fontWeight:'800',color:'var(--primary-xl)',width:'70px',flexShrink:0}}>อาคาร {b}</span>
+          <Badge color="primary">{bActive}/32 ห้อง</Badge>
+          <div onClick={e=>e.stopPropagation()} style={{display:'flex',gap:'5px',marginLeft:'auto'}}>
+            <Btn variant={bActive>0?"success":"ghost"} size="sm" onClick={()=>setBuilding(b,{active:true})}>เปิด</Btn>
+            <Btn variant={bActive<32?"danger":"ghost"} size="sm" onClick={()=>setBuilding(b,{active:false})}>ปิด</Btn>
+          </div>
+          <span style={{color:'var(--text-3)',display:'inline-block',transition:'transform .2s',transform:expB?'rotate(180deg)':'rotate(0deg)',marginLeft:'6px'}}>⌄</span>
+        </div>
+
+        {expB&&[1,2,3,4].map(f=>{
+          const fKey=`b${b}f${f}`;
+          const fRooms=bRooms.filter(r=>r.floorNum===f);
+          const fActive=rooms.filter(r=>r.buildingNum===b&&r.floorNum===f&&r.active).length;
+          const expF=exF[fKey];
+          return<div key={f} style={{borderTop:'1px solid var(--border)'}}>
+            <div onClick={()=>setExF(p=>({...p,[fKey]:!p[fKey]}))} style={{padding:'9px 16px 9px 28px',display:'flex',alignItems:'center',gap:'8px',cursor:'pointer',background:'rgba(255,255,255,.02)',userSelect:'none'}}>
+              <span style={{fontSize:'12px',fontWeight:'700',color:'var(--text-2)',width:'50px',flexShrink:0}}>ชั้น {f}</span>
+              <Badge color="gray">{fActive}/8</Badge>
+              <div onClick={e=>e.stopPropagation()} style={{display:'flex',gap:'4px',marginLeft:'8px'}}>
+                <Btn variant={fActive>0?"success":"ghost"} size="sm" onClick={()=>setFloor(b,f,{active:true})}>เปิด</Btn>
+                <Btn variant={fActive<8?"danger":"ghost"} size="sm" onClick={()=>setFloor(b,f,{active:false})}>ปิด</Btn>
+                {['full','morning','afternoon'].map(s=><button key={s} onClick={()=>setFloor(b,f,{sessions:s})} style={{padding:'3px 7px',borderRadius:'5px',border:`1px solid ${sessCols[s]}`,background:'transparent',color:sessCols[s],fontSize:'10px',cursor:'pointer',fontFamily:'inherit',fontWeight:'600'}}>{sessLabels[s]}</button>)}
+              </div>
+              <span style={{color:'var(--text-3)',display:'inline-block',transition:'transform .2s',transform:expF?'rotate(180deg)':'rotate(0deg)',marginLeft:'auto'}}>⌄</span>
+            </div>
+            {expF&&<div style={{padding:'10px 14px 14px 28px',display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(90px,1fr))',gap:'7px'}}>
+              {(fRooms.length?fRooms:rooms.filter(r=>r.buildingNum===b&&r.floorNum===f)).map(r=>(
+                <div key={r.id} style={{borderRadius:'10px',background:r.active?'var(--primary-muted)':'var(--bg)',border:`1px solid ${r.active?'rgba(139,92,246,.5)':'var(--border)'}`,overflow:'hidden',transition:'all .15s'}}>
+                  <div onClick={()=>setRoom(r.id,{active:!r.active})} style={{padding:'10px 6px 6px',textAlign:'center',cursor:'pointer'}}>
+                    <div style={{fontSize:'16px',fontWeight:'800',color:r.active?'var(--primary-xl)':'var(--text-3)',letterSpacing:'-0.5px'}}>{r.number}</div>
+                    <div style={{fontSize:'10px',color:r.active?'var(--success)':'var(--text-3)',marginTop:'2px'}}>{r.active?'● เปิด':'○ ปิด'}</div>
+                  </div>
+                  {r.active&&<div style={{padding:'0 4px 6px'}}>
+                    <select value={r.sessions} onChange={e=>setRoom(r.id,{sessions:e.target.value})} style={{width:'100%',fontSize:'10px',padding:'2px 3px',borderRadius:'4px',background:'var(--input-bg)',border:`1px solid ${sessCols[r.sessions]}`,color:sessCols[r.sessions],outline:'none',fontFamily:'inherit',cursor:'pointer'}}>
+                      <option value="full">🌅🌇 เต็มวัน</option>
+                      <option value="morning">🌅 เช้าเท่านั้น</option>
+                      <option value="afternoon">🌇 บ่ายเท่านั้น</option>
+                    </select>
+                  </div>}
+                </div>
+              ))}
+            </div>}
+          </div>;
+        })}
+      </div>;
+    })}
+  </div>;
+}
+
+function ScheduleTab({schedule,teachers,rooms,days,load,target,onUpdate}){
+  const[expanded,setExpanded]=uSt2(()=>Object.fromEntries(days.map(d=>[d.id,true])));
+  const[override,setOverride]=uSt2(null);
+  const dropRef=uRef2(null);
+  const teacherMap=uMemo2(()=>Object.fromEntries(teachers.map(t=>[t.id,t])),[teachers]);
+  const roomMap=uMemo2(()=>Object.fromEntries(rooms.map(r=>[r.id,r])),[rooms]);
+
+  uEff2(()=>{
+    const h=e=>{if(dropRef.current&&!dropRef.current.contains(e.target))setOverride(null);};
+    document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);
+  },[]);
+
+  function getAvail(shiftKey,excRoomId,excFloorKey,excSuppIdx){
+    const shift=schedule[shiftKey];if(!shift)return[];
+    const suppUsed=Object.entries(shift.supplementary||{}).flatMap(([fk,tids])=>tids.filter((_,i)=>!(fk===excFloorKey&&i===excSuppIdx)));
+    const used=new Set([...Object.entries(shift.rooms).filter(([rid])=>rid!==excRoomId).map(([,tid])=>tid),...suppUsed]);
+    return teachers.filter(t=>!t.excluded&&!used.has(t.id)).sort((a,b)=>(load[a.id]||0)-(load[b.id]||0));
+  }
+
+  function doRoom(shiftKey,roomId,newTid){
+    const shift=schedule[shiftKey];const oldTid=shift?.rooms[roomId];
+    const nl={...load};if(oldTid)nl[oldTid]=Math.max(0,(nl[oldTid]||0)-1);if(newTid)nl[newTid]=(nl[newTid]||0)+1;
+    onUpdate({...schedule,[shiftKey]:{...shift,rooms:{...shift.rooms,[roomId]:newTid}}},nl);setOverride(null);
+  }
+  function doSupp(shiftKey,floorKey,idx,newTid){
+    const shift=schedule[shiftKey];const oldTid=shift?.supplementary?.[floorKey]?.[idx];
+    const ns={...shift.supplementary};ns[floorKey]=[...(ns[floorKey]||[])];ns[floorKey][idx]=newTid;
+    const nl={...load};if(oldTid)nl[oldTid]=Math.max(0,(nl[oldTid]||0)-1);if(newTid)nl[newTid]=(nl[newTid]||0)+1;
+    onUpdate({...schedule,[shiftKey]:{...shift,supplementary:ns}},nl);setOverride(null);
+  }
+
+  function Chip({tid,shiftKey,roomId,floorKey,suppIdx}){
+    const t=teacherMap[tid];if(!t)return<span style={{fontSize:'11px',color:'var(--danger)'}}>ไม่พบ</span>;
+    const l=load[tid]||0;const over=l>target+1;
+    const isOpen=roomId!=null?override?.shiftKey===shiftKey&&override?.roomId===roomId:override?.shiftKey===shiftKey&&override?.floorKey===floorKey&&override?.suppIdx===suppIdx;
+    const click=e=>{e.stopPropagation();setOverride(isOpen?null:roomId!=null?{shiftKey,roomId}:{shiftKey,floorKey,suppIdx});};
+    return<span onClick={click} style={{display:'inline-flex',alignItems:'center',gap:'3px',padding:'2px 8px',borderRadius:'6px',fontSize:'12px',cursor:'pointer',fontWeight:'500',background:isOpen?'var(--primary)':over?'var(--danger-bg)':'var(--primary-muted)',color:isOpen?'#fff':over?'var(--danger)':'var(--primary-xl)',border:`1px solid ${isOpen?'var(--primary)':over?'rgba(248,113,113,.3)':'transparent'}`,transition:'all .1s',whiteSpace:'nowrap'}}>{over&&'⚠ '}{t.shortName.split(' ')[0]}</span>;
+  }
+
+  function Dropdown({shiftKey,roomId,floorKey,suppIdx}){
+    const avail=getAvail(shiftKey,roomId,floorKey,suppIdx);
+    const currentId=roomId!=null?schedule[shiftKey]?.rooms[roomId]:schedule[shiftKey]?.supplementary?.[floorKey]?.[suppIdx];
+    return<div ref={dropRef} className="anim-slide" style={{position:'absolute',zIndex:600,background:'var(--card)',border:'1px solid var(--border-l)',borderRadius:'10px',minWidth:'230px',boxShadow:'0 12px 32px rgba(0,0,0,.5),var(--primary-glow)',maxHeight:'260px',overflowY:'auto',top:'100%',left:0,marginTop:'4px'}}>
+      <div style={{padding:'8px 12px 6px',borderBottom:'1px solid var(--border)',fontSize:'11px',color:'var(--text-3)',position:'sticky',top:0,background:'var(--card)',zIndex:1}}>เลือกครูใหม่ — ว่าง {avail.length} คน</div>
+      {avail.length===0&&<div style={{padding:'14px',color:'var(--text-3)',fontSize:'12px',textAlign:'center'}}>ไม่มีครูว่าง</div>}
+      {avail.map(t=>{const l=load[t.id]||0;const over=l>=target+2;return<div key={t.id} onClick={()=>roomId!=null?doRoom(shiftKey,roomId,t.id):doSupp(shiftKey,floorKey,suppIdx,t.id)} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'7px 12px',cursor:'pointer',background:t.id===currentId?'var(--primary-muted)':'transparent'}} onMouseEnter={e=>{if(t.id!==currentId)e.currentTarget.style.background='var(--card-hover)'}} onMouseLeave={e=>{if(t.id!==currentId)e.currentTarget.style.background='transparent'}}><div style={{display:'flex',alignItems:'center',gap:'8px'}}><Avatar name={t.fullName} size={22}/><div><div style={{fontSize:'12px',color:over?'var(--warn)':'var(--text)',fontWeight:'500'}}>{t.shortName}</div><div style={{fontSize:'10px',color:'var(--text-3)'}}>{t.department}</div></div></div><span style={{fontSize:'11px',color:over?'var(--warn)':'var(--text-3)',fontWeight:'700'}}>{l}{over?' ⚠':''}</span></div>;})}
+    </div>;
+  }
+
+  if(!Object.keys(schedule).length)return<EmptyState icon="📋" title="ยังไม่มีตารางสอบ" sub="กดปุ่ม '⚡ จัดตารางอัตโนมัติ' ด้านบนเพื่อเริ่มต้น"/>;
+
+  return<div className="anim-fade" style={{display:'flex',flexDirection:'column',gap:'10px'}}>
+    <div style={{fontSize:'12px',color:'var(--text-3)',padding:'4px 0'}}>💡 คลิกชื่อครูเพื่อเปลี่ยนผู้คุมสอบ &nbsp;·&nbsp; <span style={{color:'var(--danger)'}}>⚠</span> = ภาระเกินเป้า</div>
+    {days.map(day=>{
+      const mKey=`${day.id}_morning`,aKey=`${day.id}_afternoon`;
+      const morning=schedule[mKey],afternoon=schedule[aKey];
+      const exp=expanded[day.id];
+      return<div key={day.id} style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'visible'}}>
+        <div onClick={()=>setExpanded(p=>({...p,[day.id]:!p[day.id]}))} style={{padding:'13px 18px',display:'flex',alignItems:'center',gap:'12px',cursor:'pointer',userSelect:'none',background:'var(--surface)',borderRadius:exp?'12px 12px 0 0':'12px'}}>
+          <span style={{fontSize:'16px'}}>📅</span>
+          <div><div style={{fontSize:'13px',fontWeight:'700',color:'var(--text)'}}>{day.label}</div><div style={{fontSize:'11px',color:'var(--text-3)'}}>วัน{day.dayName}</div></div>
+          <div style={{marginLeft:'auto',display:'flex',gap:'6px',alignItems:'center'}}>
+            <Badge color="morning">เช้า {Object.keys(morning?.rooms||{}).length} ห้อง</Badge>
+            <Badge color="afternoon">บ่าย {Object.keys(afternoon?.rooms||{}).length} ห้อง</Badge>
+            <span style={{color:'var(--text-3)',display:'inline-block',transition:'transform .2s',transform:exp?'rotate(180deg)':'rotate(0deg)'}}>⌄</span>
+          </div>
+        </div>
+        {exp&&<div style={{borderTop:'1px solid var(--border)'}}>
+          {[[mKey,morning,'morning','🌅 ช่วงเช้า (08:30–11:30)','var(--morning)'],[aKey,afternoon,'afternoon','🌇 ช่วงบ่าย (13:00–16:00)','var(--afternoon)']].map(([key,shift,period,label,col])=>shift&&(
+            <div key={period} style={{padding:'14px 16px',borderBottom:period==='morning'?'1px solid var(--border)':'none'}}>
+              <div style={{fontSize:'12px',fontWeight:'700',color:col,marginBottom:'10px'}}>{label} <Badge color={period==='morning'?'morning':'afternoon'} style={{marginLeft:'4px'}}>{Object.keys(shift.rooms).length} ห้อง</Badge></div>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(185px,1fr))',gap:'6px',marginBottom:'10px'}}>
+                {rooms.filter(r=>r.active&&(r.sessions==='full'||r.sessions===period)).map(room=>{
+                  const tid=shift.rooms[room.id];const isOpen=override?.shiftKey===key&&override?.roomId===room.id;
+                  return<div key={room.id} style={{position:'relative'}}><div style={{padding:'6px 10px',borderRadius:'8px',background:'var(--bg)',border:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'space-between',gap:'6px',minWidth:0}}><span style={{fontSize:'10px',fontWeight:'700',color:'var(--text-3)',flexShrink:0,whiteSpace:'nowrap'}}>{rooms.find(r=>r.id===room.id)?.building?.replace('อาคาร','อ.')}/{room.number}</span>{tid?<Chip tid={tid} shiftKey={key} roomId={room.id}/>:<span style={{fontSize:'11px',color:'var(--danger)',fontStyle:'italic'}}>ไม่มีครู</span>}</div>{isOpen&&<Dropdown shiftKey={key} roomId={room.id}/>}</div>;
+                })}
+              </div>
+              {Object.keys(shift.supplementary||{}).length>0&&<div style={{background:'var(--bg)',borderRadius:'8px',border:'1px solid var(--border)',padding:'10px 12px'}}>
+                <div style={{fontSize:'11px',fontWeight:'700',color:'var(--text-3)',marginBottom:'8px',textTransform:'uppercase',letterSpacing:'.5px'}}>กรรมการเสริมรายชั้น</div>
+                <div style={{display:'flex',flexDirection:'column',gap:'6px'}}>
+                  {Object.entries(shift.supplementary).map(([fk,tids])=>{
+                    const fr=rooms.find(r=>r.floorKey===fk);
+                    const floorLabel=fr?`${fr.building} ${fr.floor}`:fk;
+                    return<div key={fk} style={{display:'flex',alignItems:'center',gap:'8px',flexWrap:'wrap'}}>
+                      <span style={{fontSize:'11px',color:'var(--text-2)',minWidth:'110px',flexShrink:0}}>{floorLabel}:</span>
+                      {tids.map((tid,idx)=>{const isOpen=override?.shiftKey===key&&override?.floorKey===fk&&override?.suppIdx===idx;return<div key={idx} style={{position:'relative'}}><Chip tid={tid} shiftKey={key} floorKey={fk} suppIdx={idx}/>{isOpen&&<Dropdown shiftKey={key} floorKey={fk} suppIdx={idx}/>}</div>;})}</div>;
+                  })}
+                </div>
+              </div>}
+            </div>
+          ))}
+        </div>}
+      </div>;
+    })}
+  </div>;
+}
+Object.assign(window,{RoomsTab,ScheduleTab});
+</script>
+
+<!-- REPORTS + HISTORY + DAYS -->
+<script type="text/babel">
+const{useState:uSt3,useMemo:uMemo3}=React;
+
+function ReportsTab({teachers,schedule,rooms,days,load,target}){
+  const[search,setSearch]=uSt3('');const[selId,setSelId]=uSt3(null);
+  const teacherMap=uMemo3(()=>Object.fromEntries(teachers.map(t=>[t.id,t])),[teachers]);
+  const roomMap=uMemo3(()=>Object.fromEntries(rooms.map(r=>[r.id,r])),[rooms]);
+  const filtered=uMemo3(()=>teachers.filter(t=>!search||t.fullName.includes(search)||t.department.includes(search)),[teachers,search]);
+  function getSched(tid){
+    const rows=[];
+    days.forEach(day=>{['morning','afternoon'].forEach(period=>{
+      const shift=schedule[`${day.id}_${period}`];if(!shift)return;
+      const re=Object.entries(shift.rooms).find(([,id])=>id===tid);
+      const suppEntry=Object.entries(shift.supplementary||{}).find(([,tids])=>tids.includes(tid));
+      if(re)rows.push({day,period,type:'room',roomId:re[0],floorKey:null});
+      else if(suppEntry)rows.push({day,period,type:'supplementary',roomId:null,floorKey:suppEntry[0]});
+    })});
+    return rows;
+  }
+  const selT=selId?teacherMap[selId]:null;
+  const selSched=selT?getSched(selId):[];
+  const selLoad=selId?(load[selId]||0):0;
+  const lColor=selLoad>target+1?'var(--danger)':selLoad>=target-1?'var(--success)':'var(--warn)';
+  return<div className="anim-fade" style={{display:'flex',gap:'14px',minHeight:'540px'}}>
+    <div style={{width:'256px',flexShrink:0,display:'flex',flexDirection:'column',gap:'10px'}}>
+      <SearchInput value={search} onChange={setSearch} placeholder="ค้นหาชื่อครู..."/>
+      <div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'hidden',flex:1,overflowY:'auto',maxHeight:'580px'}}>
+        {filtered.map(t=>{const l=load[t.id]||0;const col=l>target+1?'var(--danger)':l>=target-1?'var(--success)':'var(--warn)';const isSel=selId===t.id;return<div key={t.id} onClick={()=>setSelId(t.id)} style={{display:'flex',alignItems:'center',gap:'10px',padding:'10px 14px',cursor:'pointer',borderBottom:'1px solid var(--border)',background:isSel?'var(--primary-muted)':'transparent',opacity:t.excluded?.5:1}} onMouseEnter={e=>{if(!isSel)e.currentTarget.style.background='var(--card-hover)'}} onMouseLeave={e=>{if(!isSel)e.currentTarget.style.background='transparent'}}><Avatar name={t.fullName} size={28}/><div style={{flex:1,minWidth:0}}><div style={{fontSize:'12px',fontWeight:'500',color:isSel?'var(--primary-xl)':'var(--text)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.fullName}</div><div style={{fontSize:'10px',color:'var(--text-3)'}}>{t.department}</div></div><span style={{fontSize:'13px',fontWeight:'800',color:col,minWidth:'18px',textAlign:'right'}}>{l}</span></div>;})}
+        {filtered.length===0&&<EmptyState icon="🔍" title="ไม่พบครู"/>}
+      </div>
+    </div>
+    <div style={{flex:1,display:'flex',flexDirection:'column',gap:'14px'}}>
+      {selT?<div className="anim-fade">
+        <div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'20px',marginBottom:'14px'}}>
+          <div style={{display:'flex',alignItems:'center',gap:'16px'}}>
+            <Avatar name={selT.fullName} size={52}/>
+            <div style={{flex:1}}><div style={{fontSize:'18px',fontWeight:'800'}}>{selT.fullName}</div><div style={{fontSize:'12px',color:'var(--text-3)',marginTop:'3px'}}>{selT.department} · {selT.role==='regular'?'กรรมการประจำห้อง':'กรรมการเสริม'}</div>{selT.excluded&&<Badge color="danger" style={{marginTop:'8px'}}>ถูกยกเว้น</Badge>}</div>
+            <div style={{textAlign:'center',background:'var(--bg)',borderRadius:'10px',padding:'12px 20px'}}><div style={{fontSize:'38px',fontWeight:'900',color:lColor,lineHeight:1}}>{selLoad}</div><div style={{fontSize:'11px',color:'var(--text-3)',marginTop:'2px'}}>ช่วงทั้งหมด</div></div>
+          </div>
+        </div>
+        {selSched.length>0?<div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'hidden'}}>
+          <SectionBar>ตารางการคุมสอบ ({selSched.length} ช่วง)</SectionBar>
+          <table style={{width:'100%',borderCollapse:'collapse'}}>
+            <thead><tr style={{background:'var(--surface)',borderBottom:'1px solid var(--border)'}}>{['#','วันที่','ช่วง','หน้าที่','ห้อง / สถานที่'].map(h=><th key={h} style={{padding:'9px 14px',textAlign:'left',fontSize:'11px',fontWeight:'700',color:'var(--text-3)',textTransform:'uppercase',letterSpacing:'.5px'}}>{h}</th>)}</tr></thead>
+            <tbody>{selSched.map((s,i)=>{
+              const floorRoom=s.floorKey?rooms.find(r=>r.floorKey===s.floorKey):null;
+              return<tr key={i} style={{borderBottom:'1px solid var(--border)'}} onMouseEnter={e=>e.currentTarget.style.background='var(--card-hover)'} onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
+                <td style={{padding:'9px 14px',color:'var(--text-3)',fontSize:'12px'}}>{i+1}</td>
+                <td style={{padding:'9px 14px',fontSize:'13px'}}>{s.day.label} <span style={{fontSize:'11px',color:'var(--text-3)'}}>วัน{s.day.dayName}</span></td>
+                <td style={{padding:'9px 14px'}}><Badge color={s.period==='morning'?'morning':'afternoon'}>{s.period==='morning'?'🌅 เช้า':'🌇 บ่าย'}</Badge></td>
+                <td style={{padding:'9px 14px'}}><Badge color={s.type==='room'?'primary':'info'}>{s.type==='room'?'ประจำห้อง':'กรรมการเสริม'}</Badge></td>
+                <td style={{padding:'9px 14px',fontSize:'13px',fontWeight:'600',color:'var(--primary-xl)'}}>{s.roomId?`${roomMap[s.roomId]?.building} ห้อง ${roomMap[s.roomId]?.number||'?'}`:s.floorKey?`${floorRoom?.building||''} ${floorRoom?.floor||''}`:'-'}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>:<EmptyState icon="📋" title="ยังไม่มีการมอบหมายงาน" sub="จัดตารางอัตโนมัติก่อน"/>}
+        <div style={{marginTop:'10px'}}><Btn variant="secondary" size="sm" onClick={()=>window.print()}>🖨️ พิมพ์รายงาน</Btn></div>
+      </div>:<EmptyState icon="👈" title="เลือกชื่อครูทางด้านซ้าย" sub="เพื่อดูตารางการคุมสอบรายบุคคล"/>}
+    </div>
+  </div>;
+}
+
+function HistoryTab({history,onRestore,onDelete}){
+  if(!history.length)return<EmptyState icon="🕐" title="ยังไม่มีประวัติการจัดตาราง" sub="บันทึกตารางสอบที่จัดแล้วเพื่อย้อนดูได้ที่นี่"/>;
+  return<div className="anim-fade" style={{display:'flex',flexDirection:'column',gap:'10px'}}>
+    <div style={{fontSize:'12px',color:'var(--text-3)'}}>ประวัติทั้งหมด {history.length} รายการ</div>
+    {history.map((h,i)=><div key={i} style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',padding:'16px 20px',display:'flex',alignItems:'center',gap:'14px'}}>
+      <div style={{width:'44px',height:'44px',borderRadius:'10px',background:'var(--primary-muted)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'20px',flexShrink:0}}>📋</div>
+      <div style={{flex:1}}><div style={{fontSize:'14px',fontWeight:'700'}}>{h.note||`ตาราง #${history.length-i}`}</div><div style={{fontSize:'11px',color:'var(--text-3)',marginTop:'3px'}}>บันทึกเมื่อ {new Date(h.timestamp).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</div><div style={{display:'flex',gap:'6px',marginTop:'8px',flexWrap:'wrap'}}><Badge color="primary">{Object.keys(h.schedule).length} ช่วง</Badge><Badge color="success">{h.stats?.activeTeachers||'?'} ครู</Badge><Badge color="info">{h.stats?.activeRooms||'?'} ห้อง</Badge></div></div>
+      <div style={{display:'flex',gap:'8px',flexShrink:0}}><Btn variant="primary" size="sm" onClick={()=>onRestore(h)}>โหลด</Btn><Btn variant="danger" size="sm" onClick={()=>onDelete(i)}>ลบ</Btn></div>
+    </div>)}
+  </div>;
+}
+
+function DaysTab({days,onUpdate}){
+  function updateDay(id,date){const fmt=window.formatDate(date);onUpdate(days.map(d=>d.id===id?{...d,date,...fmt}:d));}
+  function addDay(){
+    const last=days[days.length-1];
+    const nd=new Date((last?last.date:'2026-06-01')+'T00:00:00');nd.setDate(nd.getDate()+1);
+    const ds=nd.toISOString().split('T')[0];
+    onUpdate([...days,{id:`d${Date.now()}`,date:ds,...window.formatDate(ds)}]);
+  }
+  function removeDay(id){if(days.length>1)onUpdate(days.filter(d=>d.id!==id));}
+  return<div className="anim-fade" style={{display:'flex',flexDirection:'column',gap:'14px'}}>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+      <span style={{fontSize:'13px',color:'var(--text-3)'}}>วันสอบทั้งหมด <strong style={{color:'var(--primary-xl)'}}>{days.length}</strong> วัน</span>
+      <Btn variant="primary" size="sm" onClick={addDay}>+ เพิ่มวัน</Btn>
+    </div>
+    <div style={{display:'flex',flexDirection:'column',gap:'8px'}}>
+      {days.map((day,i)=><div key={day.id} style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'10px',padding:'12px 16px',display:'flex',alignItems:'center',gap:'12px'}}>
+        <div style={{width:'28px',height:'28px',background:'var(--primary-muted)',borderRadius:'6px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'12px',fontWeight:'800',color:'var(--primary-xl)',flexShrink:0}}>{i+1}</div>
+        <div style={{flex:1}}>
+          <div style={{fontSize:'13px',fontWeight:'600'}}>{day.label}</div>
+          <div style={{fontSize:'11px',color:'var(--text-3)'}}>วัน{day.dayName}</div>
+        </div>
+        <input type="date" value={day.date} onChange={e=>e.target.value&&updateDay(day.id,e.target.value)} style={{padding:'6px 10px',fontSize:'12px',borderRadius:'8px',flexShrink:0}}/>
+        <Btn variant="danger" size="sm" onClick={()=>removeDay(day.id)} disabled={days.length<=1}>ลบ</Btn>
+      </div>)}
+    </div>
+    {days.length===0&&<EmptyState icon="📅" title="ไม่มีวันสอบ" sub="กดปุ่มเพิ่มวันเพื่อเริ่มต้น"/>}
+    <div style={{padding:'12px 16px',background:'var(--warn-bg)',border:'1px solid rgba(251,191,36,.25)',borderRadius:'10px',fontSize:'12px',color:'var(--warn)'}}>
+      ⚠ หลังแก้ไขวันสอบ กรุณากดปุ่ม "⚡ จัดตารางอัตโนมัติ" ใหม่อีกครั้ง
+    </div>
+  </div>;
+}
+Object.assign(window,{ReportsTab,HistoryTab,DaysTab});
+</script>
+
+<!-- MAIN APP -->
+<script type="text/babel">
+const{useState:uSt4,useMemo:uMemo4,useRef:uRef4,useCallback:uCb4}=React;
+const TABS=[{id:'dashboard',label:'📊 แดชบอร์ด'},{id:'teachers',label:'👨‍🏫 ครู'},{id:'rooms',label:'🏫 ห้องสอบ'},{id:'schedule',label:'📋 ตารางสอบ'},{id:'reports',label:'📄 รายงาน'},{id:'days',label:'📆 วันสอบ'},{id:'history',label:'🕐 ประวัติ'}];
+
+function App(){
+  const init=window.generateDemoData();
+  const[teachers,setTeachers]=uSt4(init.teachers);
+  const[rooms,setRooms]=uSt4(init.rooms);
+  const[days,setDays]=uSt4(init.days);
+  const[schedule,setSchedule]=uSt4({});
+  const[load,setLoad]=uSt4({});
+  const[suppPerFloor,setSuppPerFloor]=uSt4(2);
+  const[history,setHistory]=uSt4(()=>{try{return JSON.parse(localStorage.getItem('examHistory2')||'[]')}catch{return[]}});
+  const[tab,setTab]=uSt4('dashboard');
+  const[assigning,setAssigning]=uSt4(false);
+  const[toast,setToast]=uSt4(null);
+  const[showSave,setShowSave]=uSt4(false);
+  const[saveNote,setSaveNote]=uSt4('');
+  const csvRef=uRef4(null);
+
+  function notify(msg,type='success'){setToast({msg,type});setTimeout(()=>setToast(null),3200);}
+
+  const target=uMemo4(()=>{
+    const aT=teachers.filter(t=>!t.excluded).length;
+    const mR=rooms.filter(r=>r.active&&(r.sessions==='full'||r.sessions==='morning')).length;
+    const aR=rooms.filter(r=>r.active&&(r.sessions==='full'||r.sessions==='afternoon')).length;
+    const mF=new Set(rooms.filter(r=>r.active&&(r.sessions==='full'||r.sessions==='morning')).map(r=>r.floorKey)).size;
+    const aF=new Set(rooms.filter(r=>r.active&&(r.sessions==='full'||r.sessions==='afternoon')).map(r=>r.floorKey)).size;
+    const needed=(mR+aR)*days.length+(mF+aF)*days.length*suppPerFloor;
+    return aT?Math.ceil(needed/aT):5;
+  },[teachers,rooms,days,suppPerFloor]);
+
+  function handleAutoAssign(){
+    setAssigning(true);
+    setTimeout(()=>{
+      const r=window.autoAssign(teachers,rooms,days,suppPerFloor);
+      setSchedule(r.schedule);setLoad(r.load);
+      setAssigning(false);setTab('schedule');
+      notify('จัดตารางสอบเสร็จสิ้น ✓');
+    },700);
+  }
+  const handleUpdateSched=uCb4((ns,nl)=>{setSchedule(ns);setLoad(nl);},[]);
+  function handleSave(){
+    const e={timestamp:Date.now(),note:saveNote.trim()||`ตาราง ${new Date().toLocaleDateString('th-TH')}`,schedule,load,stats:{activeTeachers:teachers.filter(t=>!t.excluded).length,activeRooms:rooms.filter(r=>r.active).length}};
+    const n=[e,...history];setHistory(n);try{localStorage.setItem('examHistory2',JSON.stringify(n))}catch{}
+    setShowSave(false);setSaveNote('');notify('บันทึกตารางแล้ว ✓');
+  }
+  function handleCSV(e){
+    const file=e.target.files[0];if(!file)return;
+    const rd=new FileReader();rd.onload=ev=>{const p=window.parseTeachersCSV(ev.target.result);if(p.length){setTeachers(prev=>[...prev,...p]);notify(`นำเข้าครู ${p.length} คน ✓`)}else notify('ไม่พบข้อมูลในไฟล์','error');};
+    rd.readAsText(file,'UTF-8');e.target.value='';
+  }
+  const hasSched=Object.keys(schedule).length>0;
+
+  return<div style={{minHeight:'100vh',background:'var(--bg)',display:'flex',flexDirection:'column'}}>
+    <header className="no-print" style={{background:'var(--surface)',borderBottom:'1px solid var(--border)',position:'sticky',top:0,zIndex:200}}>
+      <div style={{maxWidth:'1500px',margin:'0 auto',padding:'0 18px',display:'flex',alignItems:'center',gap:'10px',height:'56px'}}>
+        <div style={{display:'flex',alignItems:'center',gap:'10px',flexShrink:0}}>
+          <div style={{width:'32px',height:'32px',borderRadius:'8px',background:'linear-gradient(135deg,var(--primary) 0%,var(--primary-l) 100%)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'16px',boxShadow:'var(--primary-glow)'}}>📝</div>
+          <div style={{display:'none'}}>
+            <div style={{fontSize:'13px',fontWeight:'800',lineHeight:1.2}}>ระบบจัดคุมสอบ</div>
+            <div style={{fontSize:'10px',color:'var(--text-3)',lineHeight:1}}>อัจฉริยะ</div>
+          </div>
+        </div>
+        <nav style={{display:'flex',gap:'1px',flex:1,justifyContent:'center',overflowX:'auto'}}>
+          {TABS.map(t=><button key={t.id} onClick={()=>setTab(t.id)} style={{background:tab===t.id?'var(--primary-muted)':'transparent',border:'none',color:tab===t.id?'var(--primary-xl)':'var(--text-3)',padding:'5px 10px',borderRadius:'8px',cursor:'pointer',fontSize:'12px',fontFamily:'inherit',fontWeight:tab===t.id?'700':'400',transition:'all .15s',whiteSpace:'nowrap'}}>{t.label}{t.id==='history'&&history.length>0&&<span style={{marginLeft:'3px',background:'var(--primary)',color:'#fff',borderRadius:'10px',padding:'1px 4px',fontSize:'9px',fontWeight:'700'}}>{history.length}</span>}</button>)}
+        </nav>
+        <div style={{display:'flex',gap:'5px',alignItems:'center',flexShrink:0}}>
+          <input ref={csvRef} type="file" accept=".csv,.txt" onChange={handleCSV} style={{display:'none'}}/>
+          <Btn variant="ghost" size="sm" onClick={()=>csvRef.current?.click()}>📥 CSV</Btn>
+          {hasSched&&<><Btn variant="ghost" size="sm" onClick={()=>setShowSave(true)}>💾</Btn><Btn variant="ghost" size="sm" onClick={()=>window.print()}>🖨️</Btn></>}
+          <Btn variant="accent" size="sm" onClick={handleAutoAssign} disabled={assigning} style={{minWidth:'138px'}}>
+            {assigning?<><span style={{width:'11px',height:'11px',border:'2px solid rgba(255,255,255,.3)',borderTopColor:'#fff',borderRadius:'50%',display:'inline-block',animation:'spin .7s linear infinite'}}/>กำลังจัด...</>:'⚡ จัดตารางอัตโนมัติ'}
+          </Btn>
+        </div>
+      </div>
+    </header>
+
+    <main style={{flex:1,maxWidth:'1500px',margin:'0 auto',width:'100%',padding:'20px 18px 40px'}}>
+      {tab==='dashboard'&&<DashboardTab teachers={teachers} rooms={rooms} schedule={schedule} load={load} days={days} target={target} suppPerFloor={suppPerFloor}/>}
+      {tab==='teachers'&&<TeachersTab teachers={teachers} load={load} schedule={schedule} target={target} onUpdate={setTeachers}/>}
+      {tab==='rooms'&&<RoomsTab rooms={rooms} suppPerFloor={suppPerFloor} onUpdate={setRooms} onSuppChange={setSuppPerFloor}/>}
+      {tab==='schedule'&&<ScheduleTab schedule={schedule} teachers={teachers} rooms={rooms} days={days} load={load} target={target} onUpdate={handleUpdateSched}/>}
+      {tab==='reports'&&<ReportsTab teachers={teachers} schedule={schedule} rooms={rooms} days={days} load={load} target={target}/>}
+      {tab==='days'&&<DaysTab days={days} onUpdate={setDays}/>}
+      {tab==='history'&&<HistoryTab history={history} onRestore={h=>{setSchedule(h.schedule);setLoad(h.load);setTab('schedule');notify('โหลดตารางเก่าแล้ว ✓');}} onDelete={i=>{const n=history.filter((_,j)=>j!==i);setHistory(n);try{localStorage.setItem('examHistory2',JSON.stringify(n))}catch{}}}/>}
+    </main>
+
+    {toast&&<div className="anim-fade" style={{position:'fixed',bottom:'22px',right:'22px',zIndex:999,background:toast.type==='error'?'var(--danger-bg)':'var(--success-bg)',border:`1px solid ${toast.type==='error'?'rgba(248,113,113,.4)':'rgba(52,211,153,.4)'}`,color:toast.type==='error'?'var(--danger)':'var(--success)',padding:'11px 18px',borderRadius:'10px',fontSize:'13px',fontWeight:'600',boxShadow:'0 4px 16px rgba(0,0,0,.4)'}}>{toast.msg}</div>}
+
+    <Modal open={showSave} onClose={()=>setShowSave(false)} title="💾 บันทึกตารางสอบ">
+      <div style={{display:'flex',flexDirection:'column',gap:'16px'}}>
+        <div><label style={{fontSize:'12px',color:'var(--text-2)',display:'block',marginBottom:'6px',fontWeight:'600'}}>ชื่อตาราง</label><input value={saveNote} onChange={e=>setSaveNote(e.target.value)} placeholder={`ตาราง ${new Date().toLocaleDateString('th-TH')}`} style={{width:'100%',padding:'9px 12px',fontSize:'13px',borderRadius:'8px'}} onKeyDown={e=>e.key==='Enter'&&handleSave()}/></div>
+        <div style={{background:'var(--bg)',borderRadius:'8px',padding:'10px 14px',display:'flex',gap:'14px',flexWrap:'wrap',fontSize:'12px',color:'var(--text-3)'}}>
+          <span>📋 {Object.keys(schedule).length} ช่วง</span><span>👨‍🏫 {teachers.filter(t=>!t.excluded).length} ครู</span><span>🏫 {rooms.filter(r=>r.active).length} ห้อง</span>
+        </div>
+        <div style={{display:'flex',gap:'8px',justifyContent:'flex-end'}}><Btn variant="ghost" onClick={()=>setShowSave(false)}>ยกเลิก</Btn><Btn variant="accent" onClick={handleSave}>💾 บันทึก</Btn></div>
+      </div>
+    </Modal>
+  </div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
