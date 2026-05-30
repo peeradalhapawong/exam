@@ -233,8 +233,8 @@
     const regulars=active.filter(t=>t.role==='regular');
     const supps=active.filter(t=>t.role==='supplementary');
     const shifts=days.flatMap(day=>[
-      {key:`${day.id}_morning`,dayId:day.id,period:'morning'},
-      {key:`${day.id}_afternoon`,dayId:day.id,period:'afternoon'},
+      {key:`${day.id}_morning`,dayId:day.id,day,period:'morning'},
+      {key:`${day.id}_afternoon`,dayId:day.id,day,period:'afternoon'},
     ]);
     const load=Object.fromEntries(active.map(t=>[t.id,0]));
     function pickLeast(pool,used){
@@ -243,7 +243,9 @@
     const schedule={};
     for(const shift of shifts){
       const used=new Set();
-      const periodRooms=rooms.filter(r=>r.active&&(r.sessions==='full'||r.sessions===shift.period));
+      // merge per-day roomConfig overrides
+      const dayRooms=rooms.map(r=>{const ov=shift.day.roomConfig?.[r.id];return ov?{...r,...ov}:r;});
+      const periodRooms=dayRooms.filter(r=>r.active&&(r.sessions==='full'||r.sessions===shift.period));
       const periodFloors=[...new Set(periodRooms.map(r=>r.floorKey))];
       const entry={dayId:shift.dayId,period:shift.period,rooms:{},supplementary:{}};
       for(const room of periodRooms){

@@ -433,7 +433,8 @@ function HistoryTab({history,onRestore,onDelete}){
   </div>;
 }
 
-function DaysTab({days,onUpdate}){
+function DaysTab({days,rooms,onUpdate}){
+  const[expRooms,setExpRooms]=uSt3({});
   function updateDay(id,date){const fmt=window.formatDate(date);onUpdate(days.map(d=>d.id===id?{...d,date,...fmt}:d));}
   function addDay(){
     const last=days[days.length-1];
@@ -442,25 +443,86 @@ function DaysTab({days,onUpdate}){
     onUpdate([...days,{id:`d${Date.now()}`,date:ds,...window.formatDate(ds)}]);
   }
   function removeDay(id){if(days.length>1)onUpdate(days.filter(d=>d.id!==id));}
+  function getEff(day,roomId){const r=rooms.find(x=>x.id===roomId);if(!r)return null;const ov=day.roomConfig?.[roomId];return ov?{...r,...ov}:r;}
+  function dayActiveCount(day){return rooms.filter(r=>{const ov=day.roomConfig?.[r.id];return ov?ov.active:r.active;}).length;}
+  function hasCustom(day){return!!(day.roomConfig&&Object.keys(day.roomConfig).length>0);}
+  function setBuildingForDay(dayId,bNum,active){
+    onUpdate(days.map(d=>{
+      if(d.id!==dayId)return d;
+      const cfg={...(d.roomConfig||{})};
+      rooms.filter(r=>r.buildingNum===bNum).forEach(r=>{cfg[r.id]={...(cfg[r.id]||{}),active};});
+      return{...d,roomConfig:cfg};
+    }));
+  }
+  function setAllForDay(dayId,active){
+    onUpdate(days.map(d=>{
+      if(d.id!==dayId)return d;
+      const cfg={};rooms.forEach(r=>{cfg[r.id]={active,sessions:r.sessions};});
+      return{...d,roomConfig:cfg};
+    }));
+  }
+  function resetDay(dayId){onUpdate(days.map(d=>d.id===dayId?{...d,roomConfig:{}}:d));}
+  function copyRoomsToDay(dayId,srcDayId){
+    const src=days.find(d=>d.id===srcDayId);if(!src)return;
+    onUpdate(days.map(d=>d.id===dayId?{...d,roomConfig:{...(src.roomConfig||{})}}:d));
+  }
   return<div className="anim-fade" style={{display:'flex',flexDirection:'column',gap:'14px'}}>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
       <span style={{fontSize:'13px',color:'var(--text-3)'}}>วันสอบทั้งหมด <strong style={{color:'var(--primary-xl)'}}>{days.length}</strong> วัน</span>
       <Btn variant="primary" size="sm" onClick={addDay}>+ เพิ่มวัน</Btn>
     </div>
     <div style={{display:'flex',flexDirection:'column',gap:'8px'}}>
-      {days.map((day,i)=><div key={day.id} style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'10px',padding:'12px 16px',display:'flex',alignItems:'center',gap:'12px'}}>
-        <div style={{width:'28px',height:'28px',background:'var(--primary-muted)',borderRadius:'6px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'12px',fontWeight:'800',color:'var(--primary-xl)',flexShrink:0}}>{i+1}</div>
-        <div style={{flex:1}}>
-          <div style={{fontSize:'13px',fontWeight:'600'}}>{day.label}</div>
-          <div style={{fontSize:'11px',color:'var(--text-3)'}}>วัน{day.dayName}</div>
-        </div>
-        <input type="date" value={day.date} onChange={e=>e.target.value&&updateDay(day.id,e.target.value)} style={{padding:'6px 10px',fontSize:'12px',borderRadius:'8px',flexShrink:0}}/>
-        <Btn variant="danger" size="sm" onClick={()=>removeDay(day.id)} disabled={days.length<=1}>ลบ</Btn>
-      </div>)}
+      {days.map((day,i)=>{
+        const ac=dayActiveCount(day);
+        const custom=hasCustom(day);
+        const exp=expRooms[day.id];
+        return<div key={day.id} style={{background:'var(--card)',border:`1px solid ${custom?'rgba(139,92,246,.5)':'var(--border)'}`,borderRadius:'10px',overflow:'hidden'}}>
+          <div style={{padding:'12px 16px',display:'flex',alignItems:'center',gap:'12px'}}>
+            <div style={{width:'28px',height:'28px',background:'var(--primary-muted)',borderRadius:'6px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'12px',fontWeight:'800',color:'var(--primary-xl)',flexShrink:0}}>{i+1}</div>
+            <div style={{flex:1}}>
+              <div style={{fontSize:'13px',fontWeight:'600'}}>{day.label}</div>
+              <div style={{fontSize:'11px',color:'var(--text-3)',display:'flex',gap:'6px',alignItems:'center'}}>
+                <span>วัน{day.dayName}</span>
+                <Badge color={custom?'primary':'gray'}>{ac}/192 ห้อง</Badge>
+                {custom&&<Badge color="warning">กำหนดเอง</Badge>}
+              </div>
+            </div>
+            <input type="date" value={day.date} onChange={e=>e.target.value&&updateDay(day.id,e.target.value)} style={{padding:'6px 10px',fontSize:'12px',borderRadius:'8px',flexShrink:0}}/>
+            <Btn variant={exp?'primary':'ghost'} size="sm" onClick={()=>setExpRooms(p=>({...p,[day.id]:!p[day.id]}))}>🏫 ห้อง</Btn>
+            <Btn variant="danger" size="sm" onClick={()=>removeDay(day.id)} disabled={days.length<=1}>ลบ</Btn>
+          </div>
+          {exp&&<div style={{borderTop:'1px solid var(--border)',padding:'12px 16px',background:'var(--surface)'}}>
+            <div style={{display:'flex',gap:'6px',flexWrap:'wrap',marginBottom:'10px',alignItems:'center'}}>
+              <span style={{fontSize:'12px',color:'var(--text-3)',marginRight:'4px'}}>เปิดทั้งหมด:</span>
+              <Btn variant="success" size="sm" onClick={()=>setAllForDay(day.id,true)}>✓ เปิดทุกห้อง</Btn>
+              <Btn variant="ghost" size="sm" onClick={()=>setAllForDay(day.id,false)}>✗ ปิดทุกห้อง</Btn>
+              {custom&&<Btn variant="ghost" size="sm" onClick={()=>resetDay(day.id)}>↺ ใช้ค่าเริ่มต้น</Btn>}
+              {i>0&&<select defaultValue="" onChange={e=>{if(e.target.value)copyRoomsToDay(day.id,e.target.value);e.target.value='';}} style={{padding:'4px 8px',fontSize:'11px',borderRadius:'6px',background:'var(--input-bg)',border:'1px solid var(--border)',color:'var(--text)',outline:'none',fontFamily:'inherit',cursor:'pointer'}}>
+                <option value="">📋 คัดลอกจากวัน...</option>
+                {days.filter(d=>d.id!==day.id).map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
+              </select>}
+            </div>
+            <div style={{display:'flex',flexDirection:'column',gap:'4px'}}>
+              {[1,2,3,4,5,6].map(b=>{
+                const bRooms=rooms.filter(r=>r.buildingNum===b);
+                const bAc=bRooms.filter(r=>{const ov=day.roomConfig?.[r.id];return ov?ov.active:r.active;}).length;
+                return<div key={b} style={{display:'flex',alignItems:'center',gap:'8px',padding:'6px 8px',borderRadius:'8px',background:'var(--bg)'}}>
+                  <span style={{fontSize:'13px',fontWeight:'700',color:'var(--primary-xl)',width:'60px',flexShrink:0}}>อาคาร {b}</span>
+                  <Badge color={bAc>0?'primary':'gray'}>{bAc}/32</Badge>
+                  <div style={{display:'flex',gap:'4px',marginLeft:'auto'}}>
+                    <Btn variant={bAc>0?"success":"ghost"} size="sm" onClick={()=>setBuildingForDay(day.id,b,true)}>เปิด</Btn>
+                    <Btn variant={bAc<32?"danger":"ghost"} size="sm" onClick={()=>setBuildingForDay(day.id,b,false)}>ปิด</Btn>
+                  </div>
+                </div>;
+              })}
+            </div>
+          </div>}
+        </div>;
+      })}
     </div>
     {days.length===0&&<EmptyState icon="📅" title="ไม่มีวันสอบ" sub="กดปุ่มเพิ่มวันเพื่อเริ่มต้น"/>}
     <div style={{padding:'12px 16px',background:'var(--warn-bg)',border:'1px solid rgba(251,191,36,.25)',borderRadius:'10px',fontSize:'12px',color:'var(--warn)'}}>
-      ⚠ หลังแก้ไขวันสอบ กรุณากดปุ่ม "⚡ จัดตารางอัตโนมัติ" ใหม่อีกครั้ง
+      ⚠ หลังแก้ไขวันสอบหรือห้อง กรุณากดปุ่ม "⚡ จัดตารางอัตโนมัติ" ใหม่อีกครั้ง
     </div>
   </div>;
 }
@@ -552,7 +614,7 @@ function App(){
       {tab==='rooms'&&<RoomsTab rooms={rooms} suppPerFloor={suppPerFloor} onUpdate={setRooms} onSuppChange={setSuppPerFloor}/>}
       {tab==='schedule'&&<ScheduleTab schedule={schedule} teachers={teachers} rooms={rooms} days={days} load={load} target={target} onUpdate={handleUpdateSched}/>}
       {tab==='reports'&&<ReportsTab teachers={teachers} schedule={schedule} rooms={rooms} days={days} load={load} target={target}/>}
-      {tab==='days'&&<DaysTab days={days} onUpdate={setDays}/>}
+      {tab==='days'&&<DaysTab days={days} rooms={rooms} onUpdate={setDays}/>}
       {tab==='history'&&<HistoryTab history={history} onRestore={h=>{setSchedule(h.schedule);setLoad(h.load);setTab('schedule');notify('โหลดตารางเก่าแล้ว ✓');}} onDelete={i=>{const n=history.filter((_,j)=>j!==i);setHistory(n);try{localStorage.setItem('examHistory2',JSON.stringify(n))}catch{}}}/>}
     </main>
 
