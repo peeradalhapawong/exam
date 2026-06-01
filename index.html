@@ -384,8 +384,8 @@ function ReportsTab({teachers,schedule,rooms,days,load,target}){
   const lColor=selLoad>target+1?'var(--danger)':selLoad>=target-1?'var(--success)':'var(--warn)';
   return<div className="anim-fade" style={{display:'flex',gap:'14px',minHeight:'540px'}}>
     <div style={{width:'256px',flexShrink:0,display:'flex',flexDirection:'column',gap:'10px'}}>
-      <SearchInput value={search} onChange={setSearch} placeholder="ค้นหาชื่อครู..."/>
-      <div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'hidden',flex:1,overflowY:'auto',maxHeight:'580px'}}>
+      <div style={{flexShrink:0}}><SearchInput value={search} onChange={setSearch} placeholder="ค้นหาชื่อครู..."/></div>
+      <div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'hidden',flex:1,overflowY:'auto',maxHeight:'calc(100vh - 180px)'}}>
         {filtered.map(t=>{const l=load[t.id]||0;const col=l>target+1?'var(--danger)':l>=target-1?'var(--success)':'var(--warn)';const isSel=selId===t.id;return<div key={t.id} onClick={()=>setSelId(t.id)} style={{display:'flex',alignItems:'center',gap:'10px',padding:'10px 14px',cursor:'pointer',borderBottom:'1px solid var(--border)',background:isSel?'var(--primary-muted)':'transparent',opacity:t.excluded?.5:1}} onMouseEnter={e=>{if(!isSel)e.currentTarget.style.background='var(--card-hover)'}} onMouseLeave={e=>{if(!isSel)e.currentTarget.style.background='transparent'}}><Avatar name={t.fullName} size={28}/><div style={{flex:1,minWidth:0}}><div style={{fontSize:'12px',fontWeight:'500',color:isSel?'var(--primary-xl)':'var(--text)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.fullName}</div><div style={{fontSize:'10px',color:'var(--text-3)'}}>{t.department}</div></div><span style={{fontSize:'13px',fontWeight:'800',color:col,minWidth:'18px',textAlign:'right'}}>{l}</span></div>;})}
         {filtered.length===0&&<EmptyState icon="🔍" title="ไม่พบครู"/>}
       </div>
