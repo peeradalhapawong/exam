@@ -43,6 +43,7 @@ select option{background:var(--surface)}
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
 <script src="data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
 
 <!-- UI KIT -->
 <script type="text/babel">
@@ -366,6 +367,64 @@ function ReportsTab({teachers,schedule,rooms,days,load,target}){
   const[search,setSearch]=uSt3('');const[selId,setSelId]=uSt3(null);
   const teacherMap=uMemo3(()=>Object.fromEntries(teachers.map(t=>[t.id,t])),[teachers]);
   const roomMap=uMemo3(()=>Object.fromEntries(rooms.map(r=>[r.id,r])),[rooms]);
+
+  function exportExcel(){
+    if(!window.XLSX){alert('ไม่พบ XLSX library');return;}
+    const XLSX=window.XLSX;
+    const wb=XLSX.utils.book_new();
+    const periodLabel={morning:'เช้า',afternoon:'บ่าย'};
+
+    // ── Sheet 1: สรุปรายบุคคล ──
+    const summaryHeader=['#','ชื่อ-สกุล','กลุ่มสาระ','บทบาท','ช่วงทั้งหมด'];
+    days.forEach(d=>{summaryHeader.push(`${d.label} เช้า`);summaryHeader.push(`${d.label} บ่าย`);});
+    const summaryRows=teachers.map((t,i)=>{
+      const row=[i+1,t.fullName,t.department,t.role==='regular'?'ประจำห้อง':'กรรมการเสริม',load[t.id]||0];
+      days.forEach(d=>{
+        ['morning','afternoon'].forEach(p=>{
+          const shift=schedule[`${d.id}_${p}`];
+          if(!shift){row.push('');return;}
+          const re=Object.entries(shift.rooms||{}).find(([,id])=>id===t.id);
+          if(re){const r=roomMap[re[0]];row.push(r?`${r.building} ห้อง ${r.number}`:'ห้อง?');}
+          else{
+            const se=Object.entries(shift.supplementary||{}).find(([,tids])=>tids.includes(t.id));
+            if(se){const r=rooms.find(x=>x.floorKey===se[0]);row.push(r?`เสริม ${r.building} ${r.floor}`:'เสริม');}
+            else row.push('');
+          }
+        });
+      });
+      return row;
+    });
+    const ws1=XLSX.utils.aoa_to_sheet([summaryHeader,...summaryRows]);
+    // column widths
+    ws1['!cols']=[{wch:4},{wch:28},{wch:22},{wch:16},{wch:10},...days.flatMap(()=>[{wch:22},{wch:22}])];
+    XLSX.utils.book_append_sheet(wb,ws1,'สรุปรายบุคคล');
+
+    // ── Sheet 2: รายละเอียดทุกช่วง ──
+    const detailRows=[['#','ชื่อ-สกุล','กลุ่มสาระ','บทบาท','วันที่','วัน','ช่วง','หน้าที่','อาคาร','ห้อง/ชั้น']];
+    let n=1;
+    teachers.forEach(t=>{
+      days.forEach(d=>{
+        ['morning','afternoon'].forEach(p=>{
+          const shift=schedule[`${d.id}_${p}`];if(!shift)return;
+          const re=Object.entries(shift.rooms||{}).find(([,id])=>id===t.id);
+          const se=Object.entries(shift.supplementary||{}).find(([,tids])=>tids.includes(t.id));
+          if(!re&&!se)return;
+          if(re){
+            const r=roomMap[re[0]];
+            detailRows.push([n++,t.fullName,t.department,t.role==='regular'?'ประจำห้อง':'กรรมการเสริม',d.label,`วัน${d.dayName}`,periodLabel[p],'ประจำห้อง',r?.building||'',`ห้อง ${r?.number||''}`]);
+          } else {
+            const r=rooms.find(x=>x.floorKey===se[0]);
+            detailRows.push([n++,t.fullName,t.department,t.role==='regular'?'ประจำห้อง':'กรรมการเสริม',d.label,`วัน${d.dayName}`,periodLabel[p],'กรรมการเสริม',r?.building||'',r?.floor||'']);
+          }
+        });
+      });
+    });
+    const ws2=XLSX.utils.aoa_to_sheet(detailRows);
+    ws2['!cols']=[{wch:4},{wch:28},{wch:22},{wch:16},{wch:16},{wch:12},{wch:8},{wch:16},{wch:12},{wch:12}];
+    XLSX.utils.book_append_sheet(wb,ws2,'รายละเอียด');
+
+    XLSX.writeFile(wb,`ตารางคุมสอบ_${new Date().toLocaleDateString('th-TH').replace(/\//g,'-')}.xlsx`);
+  }
   const filtered=uMemo3(()=>teachers.filter(t=>!search||t.fullName.includes(search)||t.department.includes(search)),[teachers,search]);
   function getSched(tid){
     const rows=[];
@@ -382,7 +441,12 @@ function ReportsTab({teachers,schedule,rooms,days,load,target}){
   const selSched=selT?getSched(selId):[];
   const selLoad=selId?(load[selId]||0):0;
   const lColor=selLoad>target+1?'var(--danger)':selLoad>=target-1?'var(--success)':'var(--warn)';
-  return<div className="anim-fade" style={{display:'flex',gap:'14px',minHeight:'540px'}}>
+  const hasSched=Object.keys(schedule).length>0;
+  return<div className="anim-fade" style={{display:'flex',flexDirection:'column',gap:'12px'}}>
+    <div style={{display:'flex',justifyContent:'flex-end',gap:'8px'}}>
+      <Btn variant={hasSched?"success":"ghost"} size="sm" disabled={!hasSched} onClick={exportExcel}>📊 Export Excel (ครูทั้งหมด)</Btn>
+    </div>
+    <div style={{display:'flex',gap:'14px',flex:1,minHeight:'540px'}}>
     <div style={{width:'256px',flexShrink:0,display:'flex',flexDirection:'column',gap:'10px'}}>
       <div style={{flexShrink:0}}><SearchInput value={search} onChange={setSearch} placeholder="ค้นหาชื่อครู..."/></div>
       <div style={{background:'var(--card)',border:'1px solid var(--border)',borderRadius:'var(--radius)',overflow:'hidden',flex:1,overflowY:'auto',maxHeight:'calc(100vh - 180px)'}}>
@@ -417,6 +481,7 @@ function ReportsTab({teachers,schedule,rooms,days,load,target}){
         </div>:<EmptyState icon="📋" title="ยังไม่มีการมอบหมายงาน" sub="จัดตารางอัตโนมัติก่อน"/>}
         <div style={{marginTop:'10px'}}><Btn variant="secondary" size="sm" onClick={()=>window.print()}>🖨️ พิมพ์รายงาน</Btn></div>
       </div>:<EmptyState icon="👈" title="เลือกชื่อครูทางด้านซ้าย" sub="เพื่อดูตารางการคุมสอบรายบุคคล"/>}
+    </div>
     </div>
   </div>;
 }
